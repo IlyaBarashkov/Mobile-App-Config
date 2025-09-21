@@ -1,15 +1,19 @@
-import { NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { AssetEntity } from "../enities/asset.entity";
-import { IGetResourceInput } from "../interfaces/get-resource.input.inteface";
 import { semVerToNumbers } from "../helpers/semver-converter.helper";
 import { IGetConfig } from "../interfaces/get-config.inteface";
 import { ResourceProvider } from "./base-resource.provider";
 import { LoggerService } from "src/shared/logger/logger.service";
+import { ResourceProviderKey } from '../enums/resource-provider-key.enum';
+import { IGetResourceInput } from '../interfaces/get-resource.input.inteface';
 
+@Injectable()
 export class AssetProvider extends ResourceProvider {
+  key = ResourceProviderKey.ASSET;
+
   constructor(
     @InjectRepository(AssetEntity)
     private assetRepository: Repository<AssetEntity>,
@@ -21,30 +25,64 @@ export class AssetProvider extends ResourceProvider {
 
   async provide(input: IGetConfig) {
     const { appVersion, platform, assetsVersion } = input;
-    const [major, minor, patch] = semVerToNumbers(appVersion);
-    const assets = await this.getResource({ platform, major, minor, patch });
-    const mappedAssets = this.prepareResources(assets, this.configService.get('urls.assets'), assetsVersion);
 
-    if (mappedAssets.length === 0) {
+    const [major] = semVerToNumbers(appVersion);
+    const filter = {
+      platform,
+      major,
+    }
+
+    if (assetsVersion) {
+      const [majorAssets, minorAssets, patchAssets] = semVerToNumbers(assetsVersion);
+
+      if (major !== majorAssets) {
+        throw new NotFoundException(
+          `Configuration not found for appVersion ${appVersion} (${platform})`,
+        );
+      }
+
+      filter['minor'] = minorAssets;
+      filter['patch'] = patchAssets;
+    }
+
+    const asset = await this.getResource(filter);
+
+    if (!asset) {
       throw new NotFoundException(
         `Configuration not found for appVersion ${appVersion} (${platform})`,
       );
     }
 
+    const mappedAssets = this.prepareResource(asset, this.configService.get('urls.assets'));
+
     return {
       assets: mappedAssets
     }
-
   }
 
   protected async getResource(input: IGetResourceInput) {
-    const { major, platform } = input;
+    const { major, minor, patch, platform } = input;
 
-    return this.assetRepository
+    const query = this.assetRepository
       .createQueryBuilder('assets')
       .select()
       .where('assets.major = :major', { major })
+
+    if (minor) {
+      query.andWhere('assets.minor = :minor', { minor })
+    }
+
+    if (patch) {
+      query.andWhere('assets.patch = :patch', { patch })
+    }
+
+    query
       .andWhere('assets.platform = :platform', { platform })
-      .getMany();
+      .orderBy('assets.minor', 'DESC')
+      .addOrderBy('assets.patch', 'DESC')
+
+    this.loggerService.debug('[Asset] Raw query', query.getSql())
+
+    return query.getOne();
   }
 }
