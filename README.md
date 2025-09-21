@@ -17,7 +17,7 @@ $ npm run dev:all
 
   3. Seed DB with test fixtures
 ```bash
-$ npm run seed
+$ docker-compose exec app npm run seed
 ```
 
 To remove Docker containers after
