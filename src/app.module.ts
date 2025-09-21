@@ -1,36 +1,20 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { RedisModule } from '@nestjs-modules/ioredis';
 import { MobileConfigModule } from './mobile-config/mobile-config.module';
+import * as dotenv from 'dotenv';
+
+dotenv.config();
 
 @Module({
     imports: [
-      ConfigModule.forRoot({ isGlobal: true }),
-      TypeOrmModule.forRootAsync({
-        imports: [ConfigModule],
-        inject: [ConfigService],
-        useFactory: (config: ConfigService) => ({
-          type: 'postgres',
-          host: config.get('DATABASE_HOST'),
-          port: config.get<number>('DATABASE_PORT'),
-          username: config.get('DATABASE_USER'),
-          password: config.get('DATABASE_PASSWORD'),
-          database: config.get('DATABASE_NAME'),
-          autoLoadEntities: true,
-          synchronize: config.get<boolean>('DATABASE_SYNC'),
-        }),
-      }),
-      RedisModule.forRootAsync({
-        imports: [ConfigModule],
-        inject: [ConfigService],
-        useFactory: (config: ConfigService) => ({
-          type: 'single',
-          options: {
-            host: config.get('REDIS_HOST'),
-            port: config.get<number>('REDIS_PORT'),
-          },
-        }),
+      TypeOrmModule.forRoot({
+        type: 'mysql',
+        host: process.env.DATABASE_HOST,
+        port: +(process.env.DATABASE_PORT || 3306),
+        username: process.env.DATABASE_USER,
+        password: process.env.DATABASE_PASSWORD,
+        database: process.env.DATABASE_NAME,
+        synchronize: true,
       }),
       MobileConfigModule,
     ],

@@ -17,7 +17,12 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "seed": "ts-node -r tsconfig-paths/register database/seeds/seed.ts",
+    "dev:infra": "docker compose -f docker-compose.infra.yaml up -d",
+    "down:infra": "docker compose -f docker-compose.infra.yaml down",
+    "dev:all": "docker compose -f docker-compose.infra.yaml -f docker-compose.yaml up -d --build",
+    "down:all": "docker compose -f docker-compose.infra.yaml -f docker-compose.yaml down"
   },
   "dependencies": {
     "@nestjs-modules/ioredis": "^2.0.2",
@@ -27,7 +32,7 @@
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/typeorm": "^11.0.0",
     "ioredis": "^5.7.0",
-    "pg": "^8.16.3",
+    "mysql2": "^3.15.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.27"
