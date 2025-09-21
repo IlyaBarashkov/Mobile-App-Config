@@ -11,6 +11,7 @@ export default () => ({
   redis: {
     host: process.env.REDIS_HOST,
     port: process.env.REDIS_PORT,
+    ttl: process.env.REDIS_TTL,
   },
   urls: {
     backendEntryPoint: process.env.BACKEND_ENTRY_POINT_URL,

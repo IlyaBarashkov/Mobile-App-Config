@@ -6,6 +6,14 @@ import { ResourceProvider } from './providers/base-resource.provider';
 import { ModuleRef } from '@nestjs/core';
 import { ResourceProviderKey } from './enums/resource-provider-key.enum';
 import { providers } from './providers';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { AssetEntity } from './enities/asset.entity';
+import { semVerToNumbers } from './helpers/semver-converter.helper';
+import { DefinitionEntity } from './enities/definition.entity';
+import { ICreateResource } from './interfaces/create-resource.interface';
+import { getCacheKey } from './helpers/cache-key.helper';
+import { CacheService } from 'src/shared/cache/cache.service';
 
 @Injectable()
 export class MobileConfigService implements OnModuleInit {
@@ -15,6 +23,11 @@ export class MobileConfigService implements OnModuleInit {
     private configService: ConfigService,
     private loggerService: LoggerService,
     private readonly moduleRef: ModuleRef,
+    @InjectRepository(AssetEntity)
+    private assetRepository: Repository<AssetEntity>,
+    @InjectRepository(DefinitionEntity)
+    private definitionRepository: Repository<DefinitionEntity>,
+    private readonly cache: CacheService,
   ) {}
 
   onModuleInit() {
@@ -38,27 +51,82 @@ export class MobileConfigService implements OnModuleInit {
   }
 
   async getConfig(input: IGetConfig): Promise<IGetConfigResult> {
+    const { platform, appVersion } = input;
+
+    const cached = await this.cache.get<IGetConfigResult>(platform, appVersion);
+
+    if (cached) {
+      this.loggerService.debug('Returning from cache.', { cached });
+      return cached;
+    }
+
     this.loggerService.log('Starting buiding config...', { input });
 
-    const result = await Promise.all(
+    const resources = await Promise.all(
       this.resourceProviders.map((provider) => provider.provide(input)),
     );
 
-    this.loggerService.debug('Building config completed', { result });
+    this.loggerService.debug('Building config completed', { resources });
 
-    return Object.assign(
+    const result = Object.assign(
       {},
       {
         backend_entry_point: {
           jsonrpc_url: this.configService.get<string>('urls.backendEntryPoint'),
         },
       },
-      ...result,
+      ...resources,
       {
         notifications: {
           jsonrpc_url: this.configService.get<string>('urls.notifications'),
         },
       },
     ) as IGetConfigResult;
+
+    await this.cache.set(platform, appVersion, result);
+
+    return result;
+  }
+
+  async addAsset(input: ICreateResource): Promise<void> {
+    this.loggerService.log('Starting adding asset...', { input });
+
+    const { version, platform, hash } = input;
+    const [major, minor, patch] = semVerToNumbers(version);
+
+    await this.assetRepository.save(
+      this.assetRepository.create({
+        platform,
+        hash,
+        major,
+        minor,
+        patch,
+      }),
+    );
+
+    const cacheKey = getCacheKey(platform, version);
+    this.loggerService.debug('Invalidating cache...', cacheKey);
+    await this.cache.invalidateAsset(platform, version);
+  }
+
+  async addDefinition(input: ICreateResource): Promise<void> {
+    this.loggerService.log('Starting adding definition...', { input });
+
+    const { version, platform, hash } = input;
+    const [major, minor, patch] = semVerToNumbers(version);
+
+    await this.definitionRepository.save(
+      this.definitionRepository.create({
+        platform,
+        hash,
+        major,
+        minor,
+        patch,
+      }),
+    );
+
+    const cacheKey = getCacheKey(platform, version);
+    this.loggerService.debug('Invalidating cache...', cacheKey);
+    await this.cache.invalidateDefinition(platform, version);
   }
 }

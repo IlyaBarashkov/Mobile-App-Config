@@ -4,8 +4,7 @@ import { MobileConfigModule } from './mobile-config/mobile-config.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import configuration from './shared/app.config';
 import { LoggerModule } from './shared/logger/logger.module';
-import { CacheModule } from '@nestjs/cache-manager';
-import KeyvRedis from '@keyv/redis';
+import { CacheModule } from './shared/cache/cache.module';
 
 @Module({
   imports: [
@@ -27,22 +26,9 @@ import KeyvRedis from '@keyv/redis';
         synchronize: config.get<boolean>('database.sync'),
       }),
     }),
-    CacheModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: async (config: ConfigService) => {
-        const redisUrl = `redis://${config.get('redis.host')}:${config.get('redis.port')}`
-        return {
-          ttl: 60000, // milliseconds
-          stores: [
-            new KeyvRedis(redisUrl),
-          ],
-        };
-      },
-      isGlobal: true,
-    }),
+    CacheModule,
     LoggerModule,
     MobileConfigModule,
   ],
 })
-export class AppModule { }
+export class AppModule {}
