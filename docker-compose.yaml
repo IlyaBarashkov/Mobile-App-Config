@@ -1,12 +1,10 @@
-version: "3.9"
-
 services:
   app:
     build: .
     container_name: app
     depends_on:
-      - mysql
-      - redis
+      - db
+      - cache
     ports:
       - "3000:3000"
     volumes:
@@ -15,3 +13,29 @@ services:
     command: npm run start:dev
     env_file:
       - .env
+
+  db:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    env_file:
+      - .env
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  cache:
+    image: redis:7-alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+    env_file:
+      - .env
+    volumes:
+      - redis_data:/data
+
+volumes:
+  mysql_data:
+  redis_data:

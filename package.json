@@ -21,8 +21,8 @@
     "seed": "ts-node -r tsconfig-paths/register database/seeds/seed.ts",
     "dev:infra": "docker compose -f docker-compose.infra.yaml up -d",
     "down:infra": "docker compose -f docker-compose.infra.yaml down",
-    "dev:all": "docker compose -f docker-compose.infra.yaml -f docker-compose.yaml up -d --build",
-    "down:all": "docker compose -f docker-compose.infra.yaml -f docker-compose.yaml down"
+    "dev:all": "docker compose -f docker-compose.yaml up -d --build",
+    "down:all": "docker compose -f docker-compose.yaml down"
   },
   "dependencies": {
     "@keyv/redis": "^5.1.2",
