@@ -1,4 +1,4 @@
 export enum PlatformEnum {
-    ANDROID = 'android',
-    IOS = 'ios',
+  ANDROID = 'android',
+  IOS = 'ios',
 }

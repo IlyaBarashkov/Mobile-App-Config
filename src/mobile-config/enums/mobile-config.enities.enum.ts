@@ -1,4 +1,4 @@
 export enum MobileConfigEntitiesEnum {
-    ASSET = 'asset',
-    DEFINITION = 'definition',
+  ASSET = 'asset',
+  DEFINITION = 'definition',
 }

@@ -1,22 +1,44 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MobileConfigModule } from './mobile-config/mobile-config.module';
-import * as dotenv from 'dotenv';
-
-dotenv.config();
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { RedisModule } from '@nestjs-modules/ioredis';
+import configuration from './shared/app.config';
+import { LoggerModule } from './shared/logger/logger.module';
 
 @Module({
     imports: [
-      TypeOrmModule.forRoot({
-        type: 'mysql',
-        host: process.env.DATABASE_HOST,
-        port: +(process.env.DATABASE_PORT || 3306),
-        username: process.env.DATABASE_USER,
-        password: process.env.DATABASE_PASSWORD,
-        database: process.env.DATABASE_NAME,
-        synchronize: true,
-      }),
-      MobileConfigModule,
+        ConfigModule.forRoot({
+            isGlobal: true,
+            load: [configuration],
+        }),
+        TypeOrmModule.forRootAsync({
+            imports: [ConfigModule],
+            inject: [ConfigService],
+            useFactory: (config: ConfigService) => ({
+                type: 'mysql',
+                host: config.get('database.host'),
+                port: config.get<number>('database.port'),
+                username: config.get('database.user'),
+                password: config.get('database.password'),
+                database: config.get('database.name'),
+                autoLoadEntities: true,
+                synchronize: config.get<boolean>('database.sync'),
+            }),
+        }),
+        RedisModule.forRootAsync({
+            imports: [ConfigModule],
+            inject: [ConfigService],
+            useFactory: (config: ConfigService) => ({
+                type: 'single',
+                options: {
+                    host: config.get('redis.host'),
+                    port: config.get<number>('redis.port'),
+                },
+            }),
+        }),
+        LoggerModule,
+        MobileConfigModule,
     ],
-  })
-  export class AppModule {}
+})
+export class AppModule { }

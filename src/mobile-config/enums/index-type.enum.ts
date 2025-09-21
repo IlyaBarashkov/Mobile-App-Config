@@ -1,4 +1,4 @@
 export enum IndexTypeEnum {
-    UC = 'UC',
-    IDX = 'IDX'
+  UC = 'UC',
+  IDX = 'IDX',
 }

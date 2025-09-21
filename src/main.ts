@@ -1,11 +1,18 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
-
+import { ConfigService } from '@nestjs/config';
+import { HttpExceptionFilter } from './shared/http-exception.filter';
+import { LoggerService } from './shared/logger/logger.service';
+import { AppValidationPipe } from './shared/app.validation.pipe';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, stopAtFirstError: true }));
-  await app.listen(process.env.PORT ?? 3000);
+  const configService = app.get(ConfigService);
+
+  app.useGlobalFilters(new HttpExceptionFilter(new LoggerService()));
+
+  app.useGlobalPipes(new AppValidationPipe());
+
+  await app.listen(configService.get<number>('port', 3000));
 }
 bootstrap();

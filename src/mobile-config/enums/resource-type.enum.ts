@@ -1,4 +1,4 @@
 export enum ResourceTypeEnum {
-    ASSETS = 'assets',
-    DEFINITIONS = 'definitions',
+  ASSETS = 'assets',
+  DEFINITIONS = 'definitions',
 }

@@ -4,10 +4,10 @@ import { GetConfigDto } from './dtos/get-config.dto';
 
 @Controller('/config')
 export class MobileConfigController {
-  constructor(private readonly service: MobileConfigService) { }
+  constructor(private readonly service: MobileConfigService) {}
 
   @Get()
-  getConfig(@Query() getConfigDto: GetConfigDto): string {
+  getConfig(@Query() getConfigDto: GetConfigDto) {
     return this.service.getConfig(getConfigDto);
   }
 }
