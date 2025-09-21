@@ -2,9 +2,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MobileConfigModule } from './mobile-config/mobile-config.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { RedisModule } from '@nestjs-modules/ioredis';
 import configuration from './shared/app.config';
 import { LoggerModule } from './shared/logger/logger.module';
+import { CacheModule } from '@nestjs/cache-manager';
+import KeyvRedis from '@keyv/redis';
 
 @Module({
   imports: [
@@ -26,19 +27,22 @@ import { LoggerModule } from './shared/logger/logger.module';
         synchronize: config.get<boolean>('database.sync'),
       }),
     }),
-    RedisModule.forRootAsync({
+    CacheModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'single',
-        options: {
-          host: config.get('redis.host'),
-          port: config.get<number>('redis.port'),
-        },
-      }),
+      useFactory: async (config: ConfigService) => {
+        const redisUrl = `redis://${config.get('redis.host')}:${config.get('redis.port')}`
+        return {
+          ttl: 60000, // milliseconds
+          stores: [
+            new KeyvRedis(redisUrl),
+          ],
+        };
+      },
+      isGlobal: true,
     }),
     LoggerModule,
     MobileConfigModule,
   ],
 })
-export class AppModule {}
+export class AppModule { }
