@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { MobileConfigService } from './mobile-config.service';
 import { GetConfigDto } from './dtos/get-config.dto';
 

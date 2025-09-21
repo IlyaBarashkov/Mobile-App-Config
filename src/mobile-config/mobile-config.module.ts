@@ -8,11 +8,11 @@ import { LoggerModule } from 'src/shared/logger/logger.module';
 import { providers } from './providers';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([AssetEntity, DefinitionEntity]), LoggerModule],
-  controllers: [MobileConfigController],
-  providers: [
-    ...providers,
-    MobileConfigService,
+  imports: [
+    TypeOrmModule.forFeature([AssetEntity, DefinitionEntity]),
+    LoggerModule,
   ],
+  controllers: [MobileConfigController],
+  providers: [...providers, MobileConfigService],
 })
-export class MobileConfigModule { }
+export class MobileConfigModule {}

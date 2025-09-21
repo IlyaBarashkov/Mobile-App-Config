@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { IGetConfig } from './interfaces/get-config.inteface';
+import { IGetConfig, IGetConfigResult } from './interfaces/get-config.inteface';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from 'src/shared/logger/logger.service';
 import { ResourceProvider } from './providers/base-resource.provider';
@@ -9,40 +9,56 @@ import { providers } from './providers';
 
 @Injectable()
 export class MobileConfigService implements OnModuleInit {
-  private resourceProviders: ResourceProvider[] = []
+  private resourceProviders: ResourceProvider[] = [];
 
   constructor(
     private configService: ConfigService,
     private loggerService: LoggerService,
     private readonly moduleRef: ModuleRef,
-  ) { }
+  ) {}
 
   onModuleInit() {
-    const providerTokens = new Set([ResourceProviderKey.ASSET, ResourceProviderKey.DEFINITION]);
+    // To add new SemVer dependency or other resource to config next steps are needed:
+    //    1. Add new Provider which alings with abstract ResourceProvider to providers directory and providers list
+    //    2. Add it's key to providerTokens
+    const providerTokens = new Set([
+      ResourceProviderKey.ASSET,
+      ResourceProviderKey.DEFINITION,
+    ]);
 
-    providers.forEach(Provider => {
-      const provider = this.moduleRef.get<ResourceProvider>(Provider, { strict: false });
+    providers.forEach((Provider) => {
+      const provider = this.moduleRef.get<ResourceProvider>(Provider, {
+        strict: false,
+      });
 
       if (provider && providerTokens.has(provider.key as ResourceProviderKey)) {
         this.resourceProviders.push(provider);
       }
-    })
+    });
   }
 
-  async getConfig(input: IGetConfig) {
-    this.loggerService.log('Starting buiding config...', { input })
+  async getConfig(input: IGetConfig): Promise<IGetConfigResult> {
+    this.loggerService.log('Starting buiding config...', { input });
 
-    const result = await Promise.all(this.resourceProviders.map(provider => provider.provide(input)));
+    const result = await Promise.all(
+      this.resourceProviders.map((provider) => provider.provide(input)),
+    );
 
-    this.loggerService.debug('Building config completed', { result })
+    this.loggerService.debug('Building config completed', { result });
 
-    return Object.assign({}, ...result, {
-      backend_entry_point: {
-        jsonrpc_url: this.configService.get('urls.backendEntryPoint'),
+    return Object.assign(
+      {},
+      {
+        backend_entry_point: {
+          jsonrpc_url: this.configService.get<string>('urls.backendEntryPoint'),
+        },
       },
-      notifications: {
-        jsonrpc_url: this.configService.get('urls.notifications'),
+      ...result,
+      {
+        notifications: {
+          jsonrpc_url: this.configService.get<string>('urls.notifications'),
+        },
       },
-    })
+    ) as IGetConfigResult;
   }
 }
